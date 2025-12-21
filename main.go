@@ -4,8 +4,11 @@ import (
 	"bufio"
 	"fmt"
 	"net/http"
+	"os"
+	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -140,8 +143,17 @@ func (m *Monitor) Start() {
 	ticker := time.NewTicker(checkInterval)
 	defer ticker.Stop()
 
-	for range ticker.C {
-		m.runCheck()
+	// Создаем канал для обработки сигналов
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
+
+	for {
+		select {
+		case <-ticker.C:
+			m.runCheck()
+		case <-sigChan:
+			return // Graceful shutdown при получении сигнала
+		}
 	}
 }
 
