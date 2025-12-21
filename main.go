@@ -22,7 +22,7 @@ const (
 	diskUsageThreshold    = 90.0
 	networkUsageThreshold = 90.0
 	bytesInMB             = 1024 * 1024
-	bitsInMbit            = 1000000
+	bytesInMb             = 125000 // 1 Mbit = 1,000,000 bits = 125,000 bytes (1,000,000 / 8)
 )
 
 type ServerStats struct {
@@ -95,14 +95,16 @@ func (m *Monitor) fetchStats() (*ServerStats, error) {
 func (m *Monitor) checkThresholds(stats *ServerStats) {
 	// Check Load Average
 	if stats.LoadAverage > loadAvgThreshold {
-		fmt.Printf("Load Average is too high: %.2f\n", stats.LoadAverage)
+		// Выводим целое число без десятичных знаков
+		fmt.Printf("Load Average is too high: %d\n", int(stats.LoadAverage))
 	}
 
 	// Check Memory Usage
 	if stats.TotalMemory > 0 {
 		memoryPercent := float64(stats.UsedMemory) * 100 / float64(stats.TotalMemory)
 		if memoryPercent > memoryUsageThreshold {
-			fmt.Printf("Memory usage too high: %.2f%%\n", memoryPercent)
+			// Выводим целое число процентов без десятичных знаков
+			fmt.Printf("Memory usage too high: %d%%\n", int(memoryPercent))
 		}
 	}
 
@@ -111,7 +113,8 @@ func (m *Monitor) checkThresholds(stats *ServerStats) {
 		diskPercent := float64(stats.UsedDisk) * 100 / float64(stats.TotalDisk)
 		if diskPercent > diskUsageThreshold {
 			freeMB := float64(stats.TotalDisk-stats.UsedDisk) / float64(bytesInMB)
-			fmt.Printf("Free disk space is too low: %.2f Mb left\n", freeMB)
+			// Выводим целое число мегабайт без десятичных знаков
+			fmt.Printf("Free disk space is too low: %d Mb left\n", int(freeMB))
 		}
 	}
 
@@ -119,8 +122,12 @@ func (m *Monitor) checkThresholds(stats *ServerStats) {
 	if stats.NetworkBandwidth > 0 {
 		networkPercent := float64(stats.NetworkUsage) * 100 / float64(stats.NetworkBandwidth)
 		if networkPercent > networkUsageThreshold {
-			freeMbits := float64(stats.NetworkBandwidth-stats.NetworkUsage) * 8 / float64(bitsInMbit)
-			fmt.Printf("Network bandwidth usage high: %.2f Mbit/s available\n", freeMbits)
+			// Используем правильную формулу для мегабитов
+			// 1 Mbit = 1,000,000 bits = 125,000 bytes
+			freeBytes := stats.NetworkBandwidth - stats.NetworkUsage
+			freeMbits := float64(freeBytes) / 125000.0
+			// Выводим целое число мегабит без десятичных знаков
+			fmt.Printf("Network bandwidth usage high: %d Mbit/s available\n", int(freeMbits))
 		}
 	}
 }
